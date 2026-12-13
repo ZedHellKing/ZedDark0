@@ -64,3 +64,21 @@ vbsec-reports/
 src/test.py
 .understand-anything
 AGENTS_MEMORYs.md
+
+# Secrets and private state - never commit.
+account.json
+bot_config.json
+.state/
+**/.state/
+*.enc
+*session*.json
+*session*.enc
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+.env
+.env.*
+!.env.example
+!.dockerignore

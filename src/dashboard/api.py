@@ -189,16 +189,18 @@ def handle_login(method: str, headers: dict[str, str], body: bytes):
     client = _client_key(headers)
     if not _login_limiter.check(client):
         raise ApiError(429, "Too many login attempts. Wait a few minutes and try again.")
-    username = payload.get("username")
     password = payload.get("password")
-    if not isinstance(username, str) or not isinstance(password, str):
-        raise ApiError(400, "Username and password are required.")
+    # Username is optional for backwards compatibility; the password alone
+    # (DASHBOARD_PASSWORD) is sufficient and is the primary credential.
+    username = payload.get("username") or ADMIN_USERNAME
+    if not isinstance(password, str) or not password:
+        raise ApiError(400, "Password is required.")
     ok = (
-        username.strip() == ADMIN_USERNAME
+        str(username).strip() == ADMIN_USERNAME
         and PasswordHasher.verify(password, _EXPECTED_HASH)
     )
     if not ok:
-        raise ApiError(401, "Incorrect username or password.")
+        raise ApiError(401, "Incorrect password.")
     _login_limiter.reset(client)
     token = _sessions.create(ADMIN_USERNAME)
     from .config import PRODUCTION

@@ -44,10 +44,6 @@ button.unlock:disabled{opacity:.6;cursor:wait;transform:none}
   <p class="tag">Control Access</p>
   <form id="form" autocomplete="off">
     <div class="field">
-      <label for="username">Username</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="field">
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
       <button type="button" class="eye" id="toggle" aria-label="Show password">SHOW</button>
@@ -60,7 +56,7 @@ button.unlock:disabled{opacity:.6;cursor:wait;transform:none}
 const form=document.getElementById('form'),err=document.getElementById('error'),btn=document.getElementById('btn'),toggle=document.getElementById('toggle'),pw=document.getElementById('password');
 toggle.addEventListener('click',()=>{const show=pw.type==='password';pw.type=show?'text':'password';toggle.textContent=show?'HIDE':'SHOW';});
 form.addEventListener('submit',async e=>{e.preventDefault();err.classList.remove('show');btn.disabled=true;btn.textContent='VERIFYING...';
-try{const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:pw.value})});
+try{const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw.value})});
 const data=await res.json().catch(()=>({}));
 if(res.ok){window.location.replace('/');return;}
 err.textContent=data.error||'Sign in failed. Try again.';err.classList.add('show');}
@@ -310,8 +306,8 @@ async function loadAccounts(){
       '<td><b>'+esc(a.name)+'</b>'+(a.facebookId?'<br><span style="color:var(--muted);font-size:12px">ID '+esc(a.facebookId)+'</span>':'')+'</td>'+
       '<td>'+badge(a.enabled?(a.status==='online'?'online':(a.status==='error'?'error':'idle')):'disabled')+'</td>'+
       '<td style="color:var(--muted)">'+(a.hasCookie?esc(a.cookieHint||'Saved'):'Not set')+'</td>'+
-      '<td><label class="switch"><input type="checkbox" '+(a.enabled?'checked':'')+' onchange="toggleAccount(\''+a.id+'\',this.checked)"><span class="slider"></span></label></td>'+
-      '<td><button class="btn ghost sm" onclick="testAccount(\''+a.id+'\')">Test</button> <button class="btn ghost sm" onclick="replaceCookie(\''+a.id+'\')">Replace cookie</button> <button class="btn danger sm" onclick="deleteAccount(\''+a.id+'\',\''+esc(a.name)+'\')">Delete</button></td></tr>').join('')
+      '<td><label class="switch"><input type="checkbox" '+(a.enabled?'checked':'')+' onchange="toggleAccount(\\'+a.id+'\\',this.checked)"><span class="slider"></span></label></td>'+
+      '<td><button class="btn ghost sm" onclick="testAccount(\\'+a.id+'\\')">Test</button> <button class="btn ghost sm" onclick="replaceCookie(\\'+a.id+'\\')">Replace cookie</button> <button class="btn danger sm" onclick="deleteAccount(\\'+a.id+'\\',\\''+esc(a.name)+'\\')">Delete</button></td></tr>').join('')
       :'<tr><td colspan="5" class="empty">No accounts yet. Add one above.</td></tr>';
     const sel=$('rcpAccount');sel.innerHTML='<option value="">- none -</option>'+ACCOUNTS.filter(a=>a.enabled).map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
     const fa=$('fAccount');fa.innerHTML='<option value="">All accounts</option>'+ACCOUNTS.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
@@ -334,12 +330,12 @@ async function loadRecipients(){
   try{
     const data=await api('/api/recipients');RECIPIENTS=data.recipients;
     const nameOf=id=>{const a=ACCOUNTS.find(a=>a.id===id);return a?a.name:'-';};
-    $('rcpRows').innerHTML=RECIPIENTS.length?RECIPIENTS.map(r=>'<tr class="clickable" onclick="openDetail(\''+r.id+'\')">'+
+    $('rcpRows').innerHTML=RECIPIENTS.length?RECIPIENTS.map(r=>'<tr class="clickable" onclick="openDetail(\\'+r.id+'\\')">'+
       '<td><b>'+esc(r.displayName)+'</b></td><td style="color:var(--muted)">'+esc(r.conversationId)+'</td>'+
       '<td>'+esc(nameOf(r.accountId))+'</td>'+
       '<td>'+badge(r.autoReplyEnabled?'online':'off')+'</td>'+
       '<td>'+badge(r.periodicEnabled?'online':'off')+'</td>'+
-      '<td><button class="btn ghost sm" onclick="event.stopPropagation();openDetail(\''+r.id+'\')">Open</button></td></tr>').join('')
+      '<td><button class="btn ghost sm" onclick="event.stopPropagation();openDetail(\\'+r.id+'\\')">Open</button></td></tr>').join('')
       :'<tr><td colspan="6" class="empty">No recipients yet.</td></tr>';
     const fr=$('fRecipient');fr.innerHTML='<option value="">All recipients</option>'+RECIPIENTS.map(r=>'<option value="'+r.id+'">'+esc(r.displayName)+'</option>').join('');
   }catch(e){$('rcpRows').innerHTML='<tr><td colspan="6" class="empty">Failed to load: '+esc(e.message)+'</td></tr>';}

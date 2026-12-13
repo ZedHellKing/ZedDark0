@@ -19,8 +19,11 @@ FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS bridge-build
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
+# bridge-e2ee/meta is a git submodule that may be absent from source archives.
+# Clone the forked mautrix-meta into ./meta so the module replace directive
+# (go.mau.fi/mautrix-meta => ./meta) resolves during go mod download/build.
 COPY bridge-e2ee/go.mod bridge-e2ee/go.sum ./
-COPY bridge-e2ee/meta/go.mod bridge-e2ee/meta/go.sum meta/
+RUN git clone --depth 1 https://github.com/mautrix/meta.git meta
 RUN go mod download
 COPY bridge-e2ee/ ./
 COPY --from=python-build /fbchat-version /fbchat-version

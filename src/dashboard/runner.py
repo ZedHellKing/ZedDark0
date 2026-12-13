@@ -182,6 +182,15 @@ class Runner:
     def _enqueue(self, runtime: AccountRuntime, event: Any) -> None:
         asyncio.create_task(self._handle_event(runtime, event))
 
+    def _remember_id(self, key: str) -> None:
+        """Record a dedupe key, evicting the oldest when the queue is full."""
+        if key in self._seen_set:
+            return
+        if len(self._seen_ids) == self._seen_ids.maxlen:
+            self._seen_set.discard(self._seen_ids.popleft())
+        self._seen_ids.append(key)
+        self._seen_set.add(key)
+
     # ---- incoming events (metadata-only) ----
     async def _handle_event(self, runtime: AccountRuntime, event: Any) -> None:
         if not isinstance(event, dict):
@@ -217,10 +226,7 @@ class Runner:
         if message_id:
             if message_id in self._seen_set:
                 return
-            if len(self._seen_ids) == self._seen_ids.maxlen:
-                self._seen_set.discard(self._seen_ids.popleft())
-            self._seen_ids.append(message_id)
-            self._seen_set.add(message_id)
+            self._remember_id(message_id)
 
         recipient = self._match_recipient(runtime, sender_id, thread_id, chat_jid)
         if not recipient:
@@ -246,13 +252,20 @@ class Runner:
         raw_id = str(info.get("ID", info.get("Id", ""))).strip()
         if info.get("IsGroup") is not False or info.get("IsFromMe") is not False:
             return
-        if not chat or not raw_id or raw_id in self._seen_set:
+        if not chat:
             return
+        # Use the exact same prefixed key for checking and storing so the
+        # bounded-queue eviction always removes what it added.
+        if not raw_id:
+            return
+        dedupe_key = "raw-e2ee:" + raw_id
+        if dedupe_key in self._seen_set:
+            return
+        self._remember_id(dedupe_key)
+
         recipient = self._match_recipient(runtime, "", "", chat)
         if not recipient:
             return
-        self._seen_ids.append("raw-e2ee:" + raw_id)
-        self._seen_set.add("raw-e2ee:" + raw_id)
         self.last_message_at = time.time()
         store.update_recipient(recipient["id"], {"last_incoming_at": _now()})
         if recipient.get("auto_reply_enabled") and str(recipient.get("auto_reply_message") or "").strip():

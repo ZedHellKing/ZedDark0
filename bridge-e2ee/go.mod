@@ -50,7 +50,9 @@ require (
 	maunium.net/go/mautrix v0.31.1-0.20261005141226-f14e6b5fc009 // indirect
 )
 
-// E2EE Messenger requires a forked mautrix-meta. Clone it next to bridge-e2ee:
+// E2EE Messenger requires a forked mautrix-meta. The Docker build clones it
+// into ./meta (see the bridge-build stage in the Dockerfile); for local
+// builds, clone it next to bridge-e2ee:
 //     git clone https://github.com/mautrix/meta.git ./meta
 // Or change the path below to point at an existing checkout.
 replace go.mau.fi/mautrix-meta => ./meta
