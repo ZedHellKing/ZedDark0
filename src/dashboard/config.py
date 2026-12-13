@@ -52,6 +52,18 @@ def require_configuration() -> None:
         raise ConfigurationError(
             "DASHBOARD_PASSWORD is too short; use at least 8 characters."
         )
+    if not os.environ.get("SUPABASE_URL"):
+        raise ConfigurationError(
+            "SUPABASE_URL is not configured. Railway does not provide Supabase "
+            "credentials automatically; add SUPABASE_URL and "
+            "SUPABASE_SERVICE_ROLE_KEY in the Railway Variables panel."
+        )
+    if not os.environ.get("SUPABASE_SERVICE_ROLE_KEY"):
+        raise ConfigurationError(
+            "SUPABASE_SERVICE_ROLE_KEY is not configured. The backend needs it "
+            "to reach the dashboard tables. Never expose this key to the "
+            "frontend; it stays in server-side environment variables only."
+        )
 
 
 def cookie_encryption_key() -> bytes:

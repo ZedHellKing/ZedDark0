@@ -306,8 +306,8 @@ async function loadAccounts(){
       '<td><b>'+esc(a.name)+'</b>'+(a.facebookId?'<br><span style="color:var(--muted);font-size:12px">ID '+esc(a.facebookId)+'</span>':'')+'</td>'+
       '<td>'+badge(a.enabled?(a.status==='online'?'online':(a.status==='error'?'error':'idle')):'disabled')+'</td>'+
       '<td style="color:var(--muted)">'+(a.hasCookie?esc(a.cookieHint||'Saved'):'Not set')+'</td>'+
-      '<td><label class="switch"><input type="checkbox" '+(a.enabled?'checked':'')+' onchange="toggleAccount(\\'+a.id+'\\',this.checked)"><span class="slider"></span></label></td>'+
-      '<td><button class="btn ghost sm" onclick="testAccount(\\'+a.id+'\\')">Test</button> <button class="btn ghost sm" onclick="replaceCookie(\\'+a.id+'\\')">Replace cookie</button> <button class="btn danger sm" onclick="deleteAccount(\\'+a.id+'\\',\\''+esc(a.name)+'\\')">Delete</button></td></tr>').join('')
+      '<td><label class="switch"><input type="checkbox" data-toggle-account="'+a.id+'" '+(a.enabled?'checked':'')+'><span class="slider"></span></label></td>'+
+      '<td><button class="btn ghost sm" data-test-account="'+a.id+'">Test</button> <button class="btn ghost sm" data-replace-account="'+a.id+'">Replace cookie</button> <button class="btn danger sm" data-delete-account="'+a.id+'" data-account-name="'+esc(a.name)+'">Delete</button></td></tr>').join('')
       :'<tr><td colspan="5" class="empty">No accounts yet. Add one above.</td></tr>';
     const sel=$('rcpAccount');sel.innerHTML='<option value="">- none -</option>'+ACCOUNTS.filter(a=>a.enabled).map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
     const fa=$('fAccount');fa.innerHTML='<option value="">All accounts</option>'+ACCOUNTS.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
@@ -320,6 +320,13 @@ $('accAdd').onclick=async()=>{
     $('accName').value='';$('accCookie').value='';loadAccounts();loadOverview();
   }catch(e){flash('accAddError',e.message,false);}
 };
+$('accRows').addEventListener('change',e=>{const t=e.target.closest('[data-toggle-account]');if(!t)return;toggleAccount(t.dataset.toggleAccount,t.checked);});
+$('accRows').addEventListener('click',async e=>{
+  const test=e.target.closest('[data-test-account]'),repl=e.target.closest('[data-replace-account]'),del=e.target.closest('[data-delete-account]');
+  if(test)testAccount(test.dataset.testAccount);
+  else if(repl)replaceCookie(repl.dataset.replaceAccount);
+  else if(del)deleteAccount(del.dataset.deleteAccount,del.dataset.accountName||'');
+});
 window.toggleAccount=async(id,on)=>{try{await api('/api/accounts/'+id,{method:'PATCH',body:JSON.stringify({enabled:on})});loadAccounts();}catch(e){loadAccounts();}};
 window.testAccount=async id=>{try{const r=await api('/api/accounts/'+id+'/test',{method:'POST'});alert(r.ok?'Account connectivity OK':'Test failed: '+r.detail);loadAccounts();}catch(e){alert('Test error: '+e.message);}};
 window.replaceCookie=async id=>{const c=prompt('Paste the NEW session cookie (it will be encrypted and never shown again):');if(!c)return;try{await api('/api/accounts/'+id,{method:'PATCH',body:JSON.stringify({cookie:c})});alert('Cookie replaced.');loadAccounts();}catch(e){alert('Failed: '+e.message);}};
@@ -330,12 +337,12 @@ async function loadRecipients(){
   try{
     const data=await api('/api/recipients');RECIPIENTS=data.recipients;
     const nameOf=id=>{const a=ACCOUNTS.find(a=>a.id===id);return a?a.name:'-';};
-    $('rcpRows').innerHTML=RECIPIENTS.length?RECIPIENTS.map(r=>'<tr class="clickable" onclick="openDetail(\\'+r.id+'\\')">'+
+    $('rcpRows').innerHTML=RECIPIENTS.length?RECIPIENTS.map(r=>'<tr class="clickable" data-open-recipient="'+r.id+'">'+
       '<td><b>'+esc(r.displayName)+'</b></td><td style="color:var(--muted)">'+esc(r.conversationId)+'</td>'+
       '<td>'+esc(nameOf(r.accountId))+'</td>'+
       '<td>'+badge(r.autoReplyEnabled?'online':'off')+'</td>'+
       '<td>'+badge(r.periodicEnabled?'online':'off')+'</td>'+
-      '<td><button class="btn ghost sm" onclick="event.stopPropagation();openDetail(\\'+r.id+'\\')">Open</button></td></tr>').join('')
+      '<td><button class="btn ghost sm" data-open-recipient="'+r.id+'">Open</button></td></tr>').join('')
       :'<tr><td colspan="6" class="empty">No recipients yet.</td></tr>';
     const fr=$('fRecipient');fr.innerHTML='<option value="">All recipients</option>'+RECIPIENTS.map(r=>'<option value="'+r.id+'">'+esc(r.displayName)+'</option>').join('');
   }catch(e){$('rcpRows').innerHTML='<tr><td colspan="6" class="empty">Failed to load: '+esc(e.message)+'</td></tr>';}
@@ -346,6 +353,7 @@ $('rcpAdd').onclick=async()=>{
     $('rcpName').value='';$('rcpId').value='';loadRecipients();loadOverview();
   }catch(e){flash('rcpAddError',e.message,false);}
 };
+$('rcpRows').addEventListener('click',e=>{const t=e.target.closest('[data-open-recipient]');if(t)openDetail(t.dataset.openRecipient);});
 
 /* ---------- recipient detail ---------- */
 window.openDetail=async id=>{
