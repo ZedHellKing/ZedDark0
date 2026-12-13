@@ -45,7 +45,11 @@ RUN useradd --uid 10001 --create-home --user-group fbchat \
 COPY --from=python-build /opt/fbchat /opt/fbchat
 COPY --from=bridge-build --chmod=0555 /out/fbchat-bridge-e2ee /usr/local/bin/fbchat-bridge-e2ee
 COPY --from=bridge-build --chmod=0444 /out/bridge.sha256 /usr/local/share/fbchat/bridge.sha256
+COPY zedhellking_dashboard.py /app/zedhellking_dashboard.py
+COPY src/ /app/src/
 WORKDIR /app
 USER fbchat
+ENV ZEDHELLKING_DASHBOARD=1
+EXPOSE 8080
 ENTRYPOINT ["/bin/sh", "-ec", "read -r FBCHAT_E2EE_SHA256 < /usr/local/share/fbchat/bridge.sha256; export FBCHAT_E2EE_SHA256; exec \"$@\"", "fbchat-entrypoint"]
-CMD ["python", "-m", "fbchat_v2._starter"]
+CMD ["python", "/app/zedhellking_dashboard.py"]
